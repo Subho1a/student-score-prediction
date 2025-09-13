@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Score Prediction</title>
+    <!-- Modern UI Libraries -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --secondary: #f43f5e;
+            --accent: #8b5cf6;
+            --background: #f8fafc;
+            --card: #ffffff;
+            --card-foreground: #0f172a;
+            --border: #e2e8f0;
+            --ring: rgba(99, 102, 241, 0.3);
+            --radius: 0.5rem;
+        }
+        
+        /* Custom Loading Animation */
+        .loading-animation {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .loading-animation.active {
+            display: flex;
+        }
+        
+        .loading-spinner {
+            width: 120px;
+            height: 120px;
+            background-color: var(--card);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+            padding: 20px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 15px;
+        }
+        
+        .spinner:after {
+            content: " ";
+            display: block;
+            width: 32px;
+            height: 32px;
+            margin: 4px;
+            border-radius: 50%;
+            border: 6px solid var(--primary);
+            border-color: var(--primary) transparent var(--primary) transparent;
+            animation: spinner 1.2s linear infinite;
+        }
+        
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--background), #eef2ff);
+            color: var(--card-foreground);
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+            min-height: 100vh;
+        }
+        
+        .form-container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        
+        .header h1 {
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #4b5563;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-control {
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            padding: 0.75rem 1rem;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--ring);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            border-radius: var(--radius);
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+        
+        .prediction-card {
+            border: none;
+            background: linear-gradient(135deg, #ffffff, #f5f3ff);
+            border-radius: var(--radius);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .prediction-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 6px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--primary), var(--accent));
+        }
+        
+        .result-container {
+            margin-top: 2rem;
+        }
+        
+        .alert-success {
+            background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+            border: none;
+            color: #065f46;
+            border-radius: var(--radius);
+        }
+        
+        .list-group-item {
+            border-left: none;
+            border-right: none;
+            padding: 1rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .list-group-item::after {
+            content: attr(data-value);
+            font-weight: 600;
+        }
+        
+        /* Animation classes */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .slide-up {
+            animation: slideInUp 0.5s ease-out;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideInUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+        }
+
+        
+    </style>
+</head>
+<body>
+    <!-- Loading Animation -->
+    <div class="loading-animation">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <div class="text-center">Predicting...</div>
+        </div>
+    </div>
+    
+    <div class="container form-container">
+        <div class="header animate__animated animate__fadeIn">
+            <h1>Student Score Prediction</h1>
+            <p class="lead" style="color: var(--card-foreground);">Enter student details to predict their score</p>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger animate__animated animate__shakeX" role="alert">
+            <div class="d-flex align-items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>{{ error }}</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card shadow-sm mb-4 fade-in">
+            <div class="card-header bg-white py-3 px-4 border-bottom">
+                <h5 class="mb-0 fw-semibold">Student Information</h5>
+            </div>
+            <div class="card-body p-4">
+                <form id="prediction-form" action="/predict" method="post">
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0 slide-up" style="animation-delay: 0.1s">
+                            <label for="hours_studied" class="form-label">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                                    <path d="M12 8v4l3 3"></path>
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                </svg>
+                                Hours Studied
+                            </label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" max="24" class="form-control" id="hours_studied" name="hours_studied" value="{{ hours_studied if hours_studied else '' }}" required oninput="validateInput(this, 0, 24)">
+                                <span class="input-group-text">hrs</span>
+                            </div>
+                            <div class="form-text">Daily study hours (0-24)</div>
+                        </div>
+                        <div class="col-md-6 slide-up" style="animation-delay: 0.2s">
+                            <label for="sleep_hours" class="form-label">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                                    <path d="M12 21a9 9 0 0 1 0-18h.5"></path>
+                                    <path d="M19 3h-6l2.29 2.29"></path>
+                                    <path d="M13 21h6l-2.29-2.29"></path>
+                                    <path d="M9 21h1"></path>
+                                </svg>
+                                Sleep Hours
+                            </label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" max="24" class="form-control" id="sleep_hours" name="sleep_hours" value="{{ sleep_hours if sleep_hours else '' }}" required oninput="validateInput(this, 0, 24)">
+                                <span class="input-group-text">hrs</span>
+                            </div>
+                            <div class="form-text">Daily sleep hours (0-24)</div>
+                        </div>
+                    </div>
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0 slide-up" style="animation-delay: 0.3s">
+                            <label for="attendance_percent" class="form-label">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg>
+                                Attendance Percentage
+                            </label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" max="100" class="form-control" id="attendance_percent" name="attendance_percent" value="{{ attendance_percent if attendance_percent else '' }}" required oninput="validateInput(this, 0, 100)">
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <div class="form-text">Class attendance percentage (0-100)</div>
+                        </div>
+                        <div class="col-md-6 slide-up" style="animation-delay: 0.4s">
+                            <label for="previous_scores" class="form-label">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                </svg>
+                                Previous Scores
+                            </label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" max="100" class="form-control" id="previous_scores" name="previous_scores" value="{{ previous_scores if previous_scores else '' }}" required oninput="validateInput(this, 0, 100)">
+                                <span class="input-group-text">pts</span>
+                            </div>
+                            <div class="form-text">Average of previous test scores (0-100)</div>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2 slide-up" style="animation-delay: 0.5s">
+                        <button type="submit" class="btn btn-primary pulse">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                                <polyline points="16 7 22 7 22 13"></polyline>
+                            </svg>
+                            Predict Score
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if prediction is defined %}
+        <div class="result-container animate__animated animate__fadeInUp" id="result-section">
+            <div class="card prediction-card shadow">
+                <div class="card-body p-4">
+                    <h5 class="card-title d-flex align-items-center mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                        Prediction Result
+                    </h5>
+                    <p class="card-text mb-4" style="color: var(--card-foreground);">Based on the provided information:</p>
+                    <ul class="list-group list-group-flush mb-4">
+                        <li class="list-group-item">Hours Studied: <strong>{{ hours_studied }} hrs</strong></li>
+                        <li class="list-group-item">Sleep Hours: <strong>{{ sleep_hours }} hrs</strong></li>
+                        <li class="list-group-item">Attendance Percentage: <strong>{{ attendance_percent }}%</strong></li>
+                        <li class="list-group-item">Previous Scores: <strong>{{ previous_scores }} pts</strong></li>
+                    </ul>
+                    <div class="alert alert-success" role="alert">
+                        <div class="d-flex align-items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-3">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                            <div>
+                                <h4 class="alert-heading mb-1">Predicted Score: <strong id="prediction-value">{{ prediction }}</strong></h4>
+                                <p class="mb-0" style="color: inherit;">This prediction is based on the model trained with historical student data.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            // Format the prediction value to ensure it's displayed properly
+            document.addEventListener('DOMContentLoaded', function() {
+                const predictionElement = document.getElementById('prediction-value');
+                if (predictionElement && predictionElement.textContent) {
+                    const predictionValue = parseFloat(predictionElement.textContent);
+                    if (!isNaN(predictionValue)) {
+                        predictionElement.textContent = predictionValue.toFixed(2);
+                    }
+                }
+                
+                // Ensure the result section is visible
+                const resultSection = document.getElementById('result-section');
+                if (resultSection) {
+                    resultSection.style.display = 'block';
+                }
+            });
+        </script>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- JavaScript for enhanced animations and interactivity -->
+    <script>
+        // Input validation function
+        function validateInput(input, min, max) {
+            const value = parseFloat(input.value);
+            if (value < min) {
+                input.value = min;
+            } else if (value > max) {
+                input.value = max;
+            }
+        }
+        function validateInput(input, min, max) {
+            let value = parseFloat(input.value);
+            if (value < min) {
+                input.value = min;
+            } else if (value > max) {
+                input.value = max;
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Apply staggered animations to form elements
+            const animatedElements = document.querySelectorAll('.slide-up');
+            animatedElements.forEach((element, index) => {
+                setTimeout(() => {
+                    element.style.opacity = '0';
+                    element.style.transform = 'translateY(20px)';
+                    setTimeout(() => {
+                        element.style.transition = 'opacity 0.5s ease-out, transform 0.5s ease-out';
+                        element.style.opacity = '1';
+                        element.style.transform = 'translateY(0)';
+                    }, 50);
+                }, index * 100);
+            });
+
+            // Add hover effects to input fields
+            const inputFields = document.querySelectorAll('.form-control');
+            inputFields.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.parentElement.style.transform = 'scale(1.02)';
+                    this.parentElement.style.transition = 'transform 0.2s ease';
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.parentElement.style.transform = 'scale(1)';
+                });
+            });
+
+            // Add interactive button effect
+            const submitButton = document.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.addEventListener('mouseenter', function() {
+                    this.classList.add('animate__animated', 'animate__pulse');
+                });
+                
+                submitButton.addEventListener('mouseleave', function() {
+                    this.classList.remove('animate__animated', 'animate__pulse');
+                });
+                
+                submitButton.addEventListener('click', function(e) {
+                    e.preventDefault(); // Prevent default form submission
+                    
+                    // Add loading state
+                    const originalText = this.innerHTML;
+                    this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Calculating...';
+                    this.disabled = true;
+                    
+                    // Show loading animation
+                    const loadingAnimation = document.querySelector('.loading-animation');
+                    loadingAnimation.classList.add('active');
+                    
+                    // Get form data
+                    const form = document.getElementById('prediction-form');
+                    const formData = new FormData(form);
+                    
+                    // Send AJAX request with header to indicate it's an AJAX request
+                    fetch('/predict', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        // Check if there's a prediction result
+                        if (data.prediction !== undefined) {
+                            // Format the prediction value
+                            const predictionValue = parseFloat(data.prediction);
+                            const formattedPrediction = predictionValue.toFixed(2);
+                            
+                            // Create or update result section
+                            let resultSection = document.getElementById('result-section');
+                            if (!resultSection) {
+                                resultSection = document.createElement('div');
+                                resultSection.id = 'result-section';
+                                resultSection.className = 'card mt-4 shadow-sm fade-in';
+                                document.querySelector('.form-container').appendChild(resultSection);
+                            }
+                            
+                            // Update result content
+                            resultSection.innerHTML = `
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0">Prediction Result</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="lead mb-0" style="color: var(--card-foreground);">The predicted score is: <strong id="prediction-value">${formattedPrediction}</strong></p>
+                                </div>
+                            `;
+                            
+                            // Make sure result section is visible
+                            resultSection.style.display = 'block';
+                            
+                            // Scroll to the result section
+                            resultSection.scrollIntoView({ behavior: 'smooth' });
+                        }
+                        
+                        // Check if there's an error message
+                        if (data.error) {
+                            // Create or update error alert
+                            let errorAlert = document.querySelector('.alert-danger');
+                            if (!errorAlert) {
+                                errorAlert = document.createElement('div');
+                                errorAlert.className = 'alert alert-danger fade-in';
+                                errorAlert.role = 'alert';
+                                const formCard = document.querySelector('.card');
+                                formCard.parentNode.insertBefore(errorAlert, formCard);
+                            }
+                            
+                            // Update error message
+                            errorAlert.textContent = data.error;
+                        }
+                        
+                        // Hide loading animation
+                        loadingAnimation.classList.remove('active');
+                        
+                        // Restore button state
+                        submitButton.innerHTML = originalText;
+                        submitButton.disabled = false;
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        // Hide loading animation
+                        loadingAnimation.classList.remove('active');
+                        
+                        // Restore button state
+                        submitButton.innerHTML = originalText;
+                        submitButton.disabled = false;
+                    });
+                });
+            }
+
+            // Add color theme toggle
+            const createThemeToggle = () => {
+                const themeToggle = document.createElement('div');
+                themeToggle.className = 'theme-toggle';
+                themeToggle.innerHTML = `
+                    <button class="btn btn-sm rounded-circle position-fixed" 
+                            style="top: 20px; right: 20px; width: 40px; height: 40px; z-index: 1000; 
+                                  background: var(--primary); color: white;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" 
+                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" 
+                             stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                    </button>
+                `;
+                document.body.appendChild(themeToggle);
+
+                // Toggle between light and dark themes
+                let isDark = false;
+                themeToggle.querySelector('button').addEventListener('click', () => {
+                    isDark = !isDark;
+                    if (isDark) {
+                        document.documentElement.style.setProperty('--primary', '#818cf8');
+                        document.documentElement.style.setProperty('--primary-hover', '#6366f1');
+                        document.documentElement.style.setProperty('--background', '#1e293b');
+                        document.documentElement.style.setProperty('--card', '#334155');
+                        document.documentElement.style.setProperty('--card-foreground', '#f8fafc');
+                        document.documentElement.style.setProperty('--border', '#475569');
+                        document.body.style.background = 'linear-gradient(135deg, var(--background), #0f172a)';
+                        document.body.style.color = '#f8fafc';
+                        
+                        // Make sure paragraphs are visible in dark mode
+                        document.querySelectorAll('p').forEach(p => {
+                            p.style.color = '#f8fafc';
+                        });
+                        themeToggle.querySelector('svg').innerHTML = `
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        `;
+                    } else {
+                        document.documentElement.style.setProperty('--primary', '#6366f1');
+                        document.documentElement.style.setProperty('--primary-hover', '#4f46e5');
+                        document.documentElement.style.setProperty('--background', '#f8fafc');
+                        document.documentElement.style.setProperty('--card', '#ffffff');
+                        document.documentElement.style.setProperty('--card-foreground', '#0f172a');
+                        document.documentElement.style.setProperty('--border', '#e2e8f0');
+                        document.body.style.background = 'linear-gradient(135deg, var(--background), #eef2ff)';
+                        document.body.style.color = 'var(--card-foreground)';
+                        themeToggle.querySelector('svg').innerHTML = `
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        `;
+                    }
+                    
+                    // Animate the transition
+                        document.body.style.transition = 'background 0.5s ease, color 0.5s ease';
+                        document.querySelectorAll('.card, .form-control, .btn, .alert').forEach(el => {
+                            el.style.transition = 'background-color 0.5s ease, border-color 0.5s ease, color 0.5s ease';
+                        });
+                        
+                        // Update form text elements color based on theme
+                        document.querySelectorAll('.form-text').forEach(el => {
+                            el.style.color = isDark ? '#cbd5e1' : '#64748b';
+                        });
+                        document.querySelectorAll('.form-label').forEach(el => {
+                            el.style.color = isDark ? '#e2e8f0' : '#4b5563';
+                        });
+                });
+            };
+            
+            createThemeToggle();
+        });
+    </script>
+</body>
+</html>
